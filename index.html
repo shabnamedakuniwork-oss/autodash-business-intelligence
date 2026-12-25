@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AutoDash – Smart Business Intelligence Platform</title>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+:root{--b:#3346d3;--ink:#172033;--bg:#f3f5fa;--line:#dfe3ee}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;font:15px/1.5 Manrope,system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+.hide{display:none!important}
+header{background:var(--ink);color:#fff;padding:56px 6% 90px}
+h1{font-size:clamp(30px,5vw,54px);line-height:1.1;max-width:760px;margin:0 0 12px}
+.box{background:#fff;border:1px solid var(--line);border-radius:12px;padding:20px;min-width:0}
+#setup{max-width:900px;margin:-55px auto 40px;width:92%}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr))}
+label{display:block;font-weight:600;font-size:13px}
+input,select,button{font:inherit;padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);max-width:100%}
+label input,label select{display:block;width:100%;margin-top:4px}
+button{background:var(--b);border-color:var(--b);color:#fff;font-weight:600;cursor:pointer}
+.alt{background:#fff;color:var(--b)}
+.scroll{overflow:auto;max-height:420px}
+table{border-collapse:collapse;width:100%;font-size:13px}td,th{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+#dash{display:grid;grid-template-columns:210px minmax(0,1fr)}
+nav{background:var(--ink);color:#fff;padding:20px;position:sticky;top:0;height:100vh}
+nav a{display:block;color:#fff;text-decoration:none;padding:8px 0}
+nav img{max-width:100%;max-height:60px}
+main{padding:24px;display:grid;gap:18px;min-width:0}
+.kpi{border-top:4px solid var(--b)}.kpi b{display:block;font-size:26px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+.chart{height:280px;position:relative}
+#msg{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#111a2e;color:#fff;padding:12px 18px;border-radius:8px;z-index:9;width:max-content;max-width:90%}
+@media(max-width:750px){#dash{display:block}nav{position:static;height:auto}nav a{display:inline-block;margin-right:14px}main{padding:12px}}
+body{background:color-mix(in srgb,var(--b) 6%,#f5f6fa)}
+header,nav{background:linear-gradient(150deg,color-mix(in srgb,var(--b) 55%,#0b1020),#0b1020)}
+button{color:var(--on,#fff)}.alt{color:color-mix(in srgb,var(--b) 70%,#000)}
+.box{box-shadow:0 6px 20px #1720330d}
+#hero{display:flex;gap:18px;align-items:center;flex-wrap:wrap;padding:24px;border-radius:16px;color:#fff;background:linear-gradient(120deg,color-mix(in srgb,var(--b) 75%,#000),color-mix(in srgb,var(--b) 45%,#0b1020))}
+#hero .mark{width:88px;height:88px;border-radius:16px;background:#fff;display:grid;place-items:center;font-size:44px;flex:none}
+#hero img{max-width:76px;max-height:76px}#hero h2{margin:0;font-size:28px;overflow-wrap:anywhere}#hero p{margin:4px 0 0}
+#brand img{background:#fff;padding:6px;border-radius:10px}
+.kpi{border-top:0;border-left:5px solid var(--b)}.kpi i{float:right;font-style:normal;font-size:24px}.kpi b{overflow-wrap:anywhere}
+@media(max-width:750px){input,select{font-size:16px}header{padding:32px 6% 80px}nav{position:sticky;top:0;z-index:5;padding:10px 12px}nav #brand{display:none}nav button{padding:6px 10px}.row>*,.row input,.row select{flex:1 1 130px}.chart{height:250px}#dash h3{margin-top:0}section[id],#overview,#charts{scroll-margin-top:90px}}
+#bar{position:fixed;right:10px;bottom:10px;z-index:20;display:flex;gap:6px}
+body.dark{background:#0e1424;color:#e8ecf5}.dark .box,.dark input,.dark select,.dark .alt{background:#1a2236;color:#e8ecf5;border-color:#33405c}
+.pres{position:fixed;inset:0;z-index:15;border-radius:0;overflow:auto}.pres .chart{height:70vh}
+progress{width:100%;height:18px;accent-color:var(--b)}
+</style>
+</head>
+<body>
+<div id="bar"><select id="lang" aria-label="Language"><option value="en">English</option><option value="ml">മലയാളം</option><option value="hi">हिन्दी</option><option value="es">Español</option></select><button id="dark" aria-label="Dark mode">🌓</button></div>
+<div id="msg" class="hide" role="status"></div>
+<div id="land">
+<header><h1>Turn Your Business Data into Intelligent Insights.</h1>
+<p>Upload your business data. Discover trends. Understand performance. Make smarter decisions.</p>
+<p>🔒 Your file is processed in your browser and never uploaded.</p></header>
+<section id="setup" class="box">
+<div class="grid">
+<label>Company name<input id="company" placeholder="Your business"></label>
+<label>Industry<select id="industry"></select></label>
+<label>Brand colour (optional)<input id="color" type="color" value="#3346d3"></label>
+<label>Logo (optional)<input id="logo" type="file" accept="image/*"></label>
+<label>Currency<select id="cur"><option value="₹">₹ Rupee</option><option value="$">$ Dollar</option><option value="€">€ Euro</option><option value="£">£ Pound</option><option value="">None</option></select></label>
+<label>Data file (.csv, .xlsx, .xls)<input id="file" type="file" accept=".csv,.xlsx,.xls"></label>
+<label id="sheetL" class="hide">Worksheet<select id="sheet"></select></label>
+</div>
+<p><button id="sample" class="alt">Try with sample data</button></p>
+<div id="review" class="hide">
+<p id="profile"></p>
+<p>Check the detected columns and correct any that are wrong.</p>
+<div id="map" class="grid"></div>
+<p><label><input type="checkbox" id="dedupe"> Remove duplicate rows</label></p>
+<div id="preview" class="scroll"></div>
+<p><button id="go">Generate Dashboard</button></p>
+</div>
+</section>
+</div>
+
+<div id="dash" class="hide">
+<nav><div id="brand"></div><a href="#overview">Overview</a><a href="#charts">Charts</a><a href="#tools">Tools</a><a href="#insights">Insights</a><a href="#data">Data</a><button id="back">New dataset</button></nav>
+<main>
+<div id="overview"><div id="hero"></div><br><div id="filters" class="row box"></div></div>
+<div id="kpis" class="grid"></div>
+<div id="charts" class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr))"></div>
+<div id="tools" class="grid">
+<div class="box"><h3>Business health</h3><div id="health"></div></div>
+<div class="box"><h3>Sales target</h3><label>Monthly target<input id="target" type="number" min="0"></label><progress id="meter" max="100" value="0"></progress><p id="tout"></p></div>
+<div class="box"><h3>Ask your data</h3><div class="row"><button class="alt" data-q="product">What sold best?</button><button class="alt" data-q="region">Which region is weakest?</button><button class="alt" data-q="month">Best month?</button><button class="alt" data-q="day">Best day?</button></div><p id="answer"></p></div>
+<div class="box"><h3>Compare months</h3><div class="row"><select id="m1"></select><select id="m2"></select></div><p id="cmp"></p></div>
+<div class="box"><h3>What-if calculator</h3><label><span>Price change %</span><input id="wp" type="range" min="-30" max="30" value="0"></label><label><span>Order change %</span><input id="wo" type="range" min="-30" max="30" value="0"></label><p id="wout"></p><small>Estimate only: assumes unit costs stay the same.</small></div>
+</div>
+<button id="present">Presentation mode</button>
+<section id="insights" class="box"><h3>Business insights and recommendations</h3><ul id="ins"></ul></section>
+<section id="data" class="box">
+<div class="row"><button id="pdf">PDF report</button><button id="xlsx" class="alt">Excel</button><button id="csv" class="alt">CSV</button></div>
+<p id="count"></p><div id="table" class="scroll"></div>
+<div class="row"><button class="alt" id="prev">Previous</button><button class="alt" id="next">Next</button></div>
+</section>
+</main>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+// Industry: [icon, colour, label for items]
+const IND={'Food and restaurants':['🍽️','#b3441e','Menu item'],'Food delivery':['🛵','#d9580d','Item'],'E-commerce':['🛒','#6d35c4','Product'],'Retail':['🛍️','#b0256b','Product'],'Finance':['💹','#0b6b50','Service'],'Healthcare':['🏥','#087a8c','Service'],'Education':['🎓','#2857b8','Course'],'Logistics and transportation':['🚚','#8a5a00','Service'],'Manufacturing':['🏭','#4a5a70','Product'],'Travel and tourism':['✈️','#0670a8','Package'],'Other':['📊','#3346d3','Product']};
+// Column roles: key -> [label, type, header pattern]
+const ROLES={revenue:['Revenue','num',/revenue|sales|amount|total|income/i],profit:['Profit','num',/profit/i],date:['Date','date',/date|month|time/i],order:['Order ID','any',/(order|invoice|transaction|bill).*(id|no|num)/i],customer:['Customer','any',/customer|client|patient|student/i],product:['Product / item','cat',/product|item|dish|course|service|package|sku/i],category:['Category','cat',/category|segment|type|department/i],region:['Region','cat',/region|city|state|zone|country|location|branch/i]};
+let book,rows=[],cols=[],raw=[],types={},role={},view=[],filters={},charts=[],page=0,logo='';
+
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const fmt=n=>n.toLocaleString('en-IN',{maximumFractionDigits:2});
+const money=n=>$('cur').value+fmt(n);
+const short=n=>Intl.NumberFormat('en-IN',{notation:'compact'}).format(n);
+const blank=v=>v===null||v===undefined||String(v).trim()==='';
+function say(t,keep){const m=$('msg');m.textContent=t;m.classList.remove('hide');clearTimeout(say.t);if(!keep)say.t=setTimeout(()=>m.classList.add('hide'),5000)}
+const num=v=>{if(typeof v==='number')return v;const s=String(v??'').replace(/[₹$€£,%\s]|Rs\.?|INR/gi,'');return s!==''&&isFinite(s)?+s:NaN};
+let monthFirst=false;
+function date(v){
+  if(v instanceof Date){const d=new Date(+v+43200000);return new Date(d.getFullYear(),d.getMonth(),d.getDate())} // round to nearest day
+  const s=String(v??'').trim();let m;
+  if(m=s.match(/^(\d{4})[-\/](\d{1,2})(?:[-\/](\d{1,2}))?/))return make(+m[1],+m[2],+(m[3]||1));
+  if(m=s.match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4})/))return monthFirst?make(+m[3],+m[1],+m[2]):make(+m[3],+m[2],+m[1]);
+  if(/jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec/i.test(s)&&/\d{4}/.test(s)){const d=new Date(s);if(!isNaN(d))return d}
+  return null;
+}
+function make(y,m,d){const x=new Date(y,m-1,d);return x.getMonth()===m-1?x:null}
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+
+Object.keys(IND).forEach(k=>$('industry').add(new Option(k,k)));
+$('industry').value='Other';
+function theme(){
+  const n=$('company').value.toLowerCase();
+  // Industry-inspired colours for well-known names. No logos are copied.
+  const famous=/swiggy/.test(n)?'#d9580d':/zomato/.test(n)?'#c4233b':null;
+  if(!theme.picked)$('color').value=famous||IND[$('industry').value][1];
+  document.documentElement.style.setProperty('--b',$('color').value);
+  const h=$('color').value,l=[1,3,5].map(i=>parseInt(h.substr(i,2),16));
+  document.documentElement.style.setProperty('--on',l[0]*.299+l[1]*.587+l[2]*.114>160?'#111':'#fff');
+}
+$('company').oninput=$('industry').onchange=theme;
+$('color').oninput=()=>{theme.picked=true;theme()};
+$('logo').onchange=e=>{const f=e.target.files[0];logo='';if(!f)return;const i=new Image(),u=URL.createObjectURL(f);
+i.onload=()=>{const w=i.width||300,h=i.height||300,k=Math.min(1,400/Math.max(w,h)),c=document.createElement('canvas');c.width=w*k;c.height=h*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);logo=c.toDataURL('image/png');URL.revokeObjectURL(u)};
+i.onerror=()=>say('That logo could not be read. Try a PNG or JPG.');i.src=u};
+
+$('file').onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;
+  $('review').classList.add('hide');$('sheetL').classList.add('hide');
+  if(!/\.(csv|xlsx|xls)$/i.test(f.name))return say('Choose a .csv, .xlsx or .xls file.');
+  if(f.size>15e6)return say('This file is over 15 MB. Split it into smaller files.');
+  say('Reading file…',true);
+  try{
+    if(/\.csv$/i.test(f.name))Papa.parse(f,{header:true,skipEmptyLines:'greedy',complete:r=>load(r.data),error:()=>say('Could not read this CSV.')});
+    else{
+      book=XLSX.read(await f.arrayBuffer(),{cellDates:true});
+      $('sheet').innerHTML=book.SheetNames.map(s=>`<option>${esc(s)}</option>`).join('');
+      $('sheetL').classList.toggle('hide',book.SheetNames.length<2);
+      $('sheet').onchange();
+    }
+  }catch(x){say('Could not open this file. It may be damaged or password protected.')}
+};
+$('sheet').onchange=()=>load(XLSX.utils.sheet_to_json(book.Sheets[$('sheet').value],{defval:''}));
+
+// Detect column types, missing values and duplicates
+function load(data){
+  $('review').classList.add('hide');
+  if(!data.length)return say('No data rows found. The first row must contain column names.');
+  if(data.length>100000)return say('The limit is 100,000 rows.');
+  raw=rows=data;cols=Object.keys(data[0]).filter(c=>c!=='__parsed_extra');types={};
+  monthFirst=data.some(r=>cols.some(c=>/^\d{1,2}[\/.-](1[3-9]|2\d|3[01])[\/.-]\d{4}/.test(r[c])));
+  let missing=0;
+  cols.forEach(c=>{
+    const v=data.map(r=>r[c]).filter(x=>!blank(x));missing+=data.length-v.length;
+    const share=f=>v.length&&v.filter(f).length/v.length>.8;
+    types[c]=share(x=>date(x))?'date':share(x=>!isNaN(num(x)))?'num':'cat';
+  });
+  const dups=data.length-new Set(data.map(r=>JSON.stringify(r))).size;
+  const list=t=>cols.filter(c=>types[c]===t).join(', ')||'none';
+  $('profile').innerHTML=esc(`${data.length} rows, ${cols.length} columns. Numeric: ${list('num')}. Dates: ${list('date')}. Text: ${list('cat')}. Missing values: ${missing}. Duplicate rows: ${dups}.`);
+  const used=new Set();
+  $('map').innerHTML=Object.entries(ROLES).map(([k,[label,t,re]])=>{
+    const ok=cols.filter(c=>t==='any'||types[c]===t);
+    const guess=(k==='revenue'&&ok.find(c=>/revenue|sales/i.test(c)&&!/id$|qty|quantity|profit|cost|tax|discount/i.test(c)))||ok.find(c=>re.test(c)&&!(k==='revenue'&&/profit/i.test(c))&&!used.has(c)&&!(t==='num'&&/price|qty|quantity|tax|discount|cost|id$/i.test(c)))||'';
+    used.add(guess);
+    return `<label>${label}<select id="r_${k}"><option value="">Not available</option>${ok.map(c=>`<option ${c===guess?'selected':''}>${esc(c)}</option>`).join('')}</select></label>`;
+  }).join('');
+  $('preview').innerHTML=table(data.slice(0,8));
+  $('review').classList.remove('hide');$('msg').classList.add('hide');tr();
+}
+function table(d){return '<table><tr>'+cols.map(c=>`<th>${esc(c)}</th>`).join('')+'</tr>'+d.map(r=>'<tr>'+cols.map(c=>`<td>${esc(r[c] instanceof Date?iso(date(r[c])):r[c])}</td>`).join('')+'</tr>').join('')+'</table>'}
+
+$('go').onclick=()=>{
+  for(const k in ROLES)role[k]=$('r_'+k).value;
+  rows=raw;if($('dedupe').checked){const s=new Set();rows=raw.filter(r=>{const j=JSON.stringify(r);return !s.has(j)&&s.add(j)})}
+  filters={};page=0;
+  const [icon,,item]=IND[$('industry').value],name=$('company').value.trim()||'Your business';
+  ROLES.product[0]=item;
+  $('brand').innerHTML=(logo?`<img src="${logo}" alt="Logo">`:`<div style="font-size:36px">${icon}</div>`)+`<h3>${esc(name)}</h3>`;
+  const ds=role.date?rows.map(r=>date(r[role.date])).filter(Boolean).sort((a,b)=>a-b):[];
+  const nice=d=>d.toLocaleDateString('en-IN',{dateStyle:'medium'});
+  $('hero').innerHTML=`<div class="mark">${logo?`<img src="${logo}" alt="${esc(name)} logo">`:icon}</div><div><h2>${esc(name)}</h2><p>${icon} ${esc($('industry').value)} performance dashboard</p><p>${fmt(rows.length)} records${ds.length?`, ${nice(ds[0])} to ${nice(ds.at(-1))}`:''}</p></div>`;
+  document.title=name+' dashboard | AutoDash';
+  const dims=['category','region','product'].filter(k=>role[k]);
+  $('filters').innerHTML=(role.date?'<label>From<input type="date" id="from"></label><label>To<input type="date" id="to"></label>':'')+
+    dims.map(k=>`<label>${ROLES[k][0]}<select data-c="${esc(role[k])}"><option value="">All</option>${[...new Set(rows.map(r=>String(r[role[k]])))].sort().slice(0,500).map(v=>`<option>${esc(v)}</option>`).join('')}</select></label>`).join('')+
+    '<label>Search<input id="q" type="search"></label><button id="reset" class="alt">Reset filters</button>';
+  $('filters').oninput=e=>{const c=e.target.dataset.c;if(c)filters[c]=e.target.value;page=0;render()};
+  $('reset').onclick=()=>{$('filters').querySelectorAll('input,select').forEach(x=>x.value='');filters={};page=0;render()};
+  $('land').classList.add('hide');$('dash').classList.remove('hide');scrollTo(0,0);render();
+};
+$('back').onclick=()=>{$('dash').classList.add('hide');$('land').classList.remove('hide')};
+
+const sum=(d,c)=>d.reduce((a,r)=>a+(num(r[c])||0),0);
+const uniq=(d,c)=>new Set(d.map(r=>r[c]).filter(v=>!blank(v))).size;
+// Total (or record count) per group
+function group(d,key){
+  const m=new Map();
+  d.forEach(r=>{const k=key(r);if(!blank(k))m.set(k,(m.get(k)||0)+(role.revenue?num(r[role.revenue])||0:1))});
+  return [...m];
+}
+
+function render(){
+  const from=$('from')?.value,to=$('to')?.value,q=$('q').value.toLowerCase();
+  view=rows.filter(r=>{
+    if(from||to){const d=date(r[role.date]);if(!d||(from&&iso(d)<from)||(to&&iso(d)>to))return false}
+    return Object.entries(filters).every(([c,v])=>!v||String(r[c])===v)&&(!q||cols.some(c=>String(r[c]).toLowerCase().includes(q)));
+  });
+  const metric=role.revenue?'revenue':'records';
+  // Monthly trend; a final month that stops early is excluded from growth
+  let months=[],growth=null,gtext='';
+  if(role.date){
+    months=group(view,r=>{const d=date(r[role.date]);return d?iso(d).slice(0,7):''}).sort();
+    let last=0;view.forEach(r=>{const d=date(r[role.date]);if(d&&d>last)last=d});
+    let full=months;
+    if(last&&new Date(+last+3*864e5).getMonth()===last.getMonth())full=months.slice(0,-1);
+    const [p,c]=full.slice(-2);
+    if(c&&p[1]>0){growth=(c[1]-p[1])/p[1]*100;gtext=`${c[0]} vs ${p[0]}`}
+  }
+  // KPIs: only those the mapped columns support
+  const k=[],rev=role.revenue?sum(view,role.revenue):0,orders=role.order?uniq(view,role.order):0;
+  if(role.revenue)k.push(['Total revenue',money(rev)]);
+  if(role.profit){const p=sum(view,role.profit);k.push(['Total profit',money(p)]);if(rev>0)k.push(['Profit margin',fmt(p/rev*100)+'%'])}
+  k.push(role.order?['Total orders',fmt(orders)]:['Records',fmt(view.length)]);
+  if(role.revenue&&view.length)k.push(orders?['Average order value',money(rev/orders)]:['Average per record',money(rev/view.length)]);
+  if(role.customer)k.push(['Customers',fmt(uniq(view,role.customer))]);
+  if(growth!==null)k.push([`Growth, ${gtext}`,fmt(growth)+'%']);
+  $('kpis').innerHTML=k.map(([a,b])=>`<div class="box kpi"><i aria-hidden="true">${/profit/i.test(a)?'📈':/revenue|value|record$/i.test(a)?'💰':/customer/i.test(a)?'👥':/growth/i.test(a)?'🚀':'🧾'}</i><span>${esc(a)}</span><b>${b}</b></div>`).join('');
+  draw(months,metric);extras(months);if(!view.length)$('charts').innerHTML='<div class="box">No rows match these filters. Select Reset filters.</div>';insights(months,growth,gtext,metric);showTable();
+}
+
+// White background so PNG and PDF charts are readable
+const white={id:'white',beforeDraw(c){const x=c.ctx;x.save();x.globalCompositeOperation='destination-over';x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.restore()}};
+function draw(months,metric){
+  charts.forEach(c=>c.chart.destroy());charts=[];$('charts').innerHTML='';
+  const add=(title,type,data,col)=>{
+    if(!data.length)return;
+    const box=document.createElement('div');box.className='box';
+    box.innerHTML=`<h3>${esc(title)}</h3><div class="chart"><canvas></canvas></div><button class="alt">Download PNG</button>`;
+    $('charts').append(box);
+    const round=type==='pie'||type==='doughnut',base=$('color').value;
+    const chart=new Chart(box.querySelector('canvas'),{type,plugins:[white],
+      data:{labels:data.map(d=>d[0]),datasets:[{label:metric,data:data.map(d=>d[1]),fill:true,tension:.35,borderRadius:6,borderColor:round?'#fff':base,backgroundColor:round?data.map((_,i)=>`hsl(${i*47+210},60%,52%)`):type==='line'?base+'33':base}]},
+      options:{maintainAspectRatio:false,animation:false,plugins:{legend:{display:round,position:'bottom'},tooltip:{callbacks:{label:c=>(metric==='revenue'?money:fmt)(c.raw)}}},
+        scales:round?{}:{y:{ticks:{callback:short}},x:{grid:{display:false}}},
+        // Click a segment to drill down
+        onClick:(e,el)=>{if(!col||!el.length)return;const v=String(data[el[0].index][0]);if(v==='Other (combined)')return;filters[col]=v;const s=[...$('filters').querySelectorAll('select')].find(x=>x.dataset.c===col);if(s)s.value=v;page=0;render()}}});
+    box.querySelector('button').onclick=()=>{const a=document.createElement('a');a.href=chart.toBase64Image();a.download=title.replace(/\W+/g,'_')+'.png';a.click()};
+    charts.push({title,chart});
+  };
+  const top=(key,n)=>{const g=group(view,r=>r[role[key]]).sort((a,b)=>b[1]-a[1]);if(g.length>n){const rest=g.splice(n-1);g.push(['Other (combined)',rest.reduce((a,x)=>a+x[1],0)])}return g};
+  add(`Monthly ${metric}`,'line',months);
+  const w=week();if(w.length)add(`${metric} by weekday`,'bar',w);
+  if(role.product)add(`Top ${ROLES.product[0].toLowerCase()}s by ${metric}`,'bar',group(view,r=>r[role.product]).sort((a,b)=>b[1]-a[1]).slice(0,10),role.product);
+  if(role.category)add(`Category share of ${metric}`,'doughnut',top('category',8),role.category);
+  if(role.region)add(`Regional share of ${metric}`,'pie',top('region',8),role.region);
+}
+
+let notes=[];
+function insights(months,growth,gtext,metric){
+  notes=[];const add=(t,a)=>notes.push(t+(a?' Recommendation: '+a:''));
+  if(growth!==null)add(`${metric} ${growth>=0?'rose':'fell'} ${fmt(Math.abs(growth))}% (${gtext}).`,growth<0?'Compare products and regions across these months to locate the drop.':'Check which products drove the rise and keep them available.');
+  if(months.length>1){const s=[...months].sort((a,b)=>b[1]-a[1]);add(`Highest month: ${s[0][0]} (${fmt(s[0][1])}). Lowest: ${s.at(-1)[0]} (${fmt(s.at(-1)[1])}). Partial months can look low.`)}
+  ['product','category','region'].forEach(k=>{
+    if(!role[k])return;const g=group(view,r=>r[role[k]]).sort((a,b)=>b[1]-a[1]);if(g.length<2)return;
+    const total=g.reduce((a,x)=>a+x[1],0),low=g.at(-1),label=ROLES[k][0].toLowerCase();
+    add(`Top ${label}: ${g[0][0]}, ${fmt(g[0][1])}${total>0?` (${fmt(g[0][1]/total*100)}% of total)`:''}. Lowest: ${low[0]}, ${fmt(low[1])}.`,`Review pricing, visibility and demand for ${low[0]}, and see whether the strengths of ${g[0][0]} can be extended.`);
+  });
+  if(role.customer){const m=new Map();view.forEach(r=>{const c=r[role.customer];if(!blank(c)){if(!m.has(c))m.set(c,new Set());m.get(c).add(role.order?r[role.order]:m.get(c).size)}});const rep=[...m.values()].filter(s=>s.size>1).length;if(m.size)add(`${fmt(rep/m.size*100)}% of customers appear in more than one ${role.order?'order':'record'}.`,'Consider a follow-up offer for one-time customers.')}
+  if(role.revenue){const v=view.map(r=>num(r[role.revenue])).filter(x=>!isNaN(x)).sort((a,b)=>a-b);if(v.length>7){const q1=v[Math.floor(v.length*.25)],q3=v[Math.floor(v.length*.75)],r=1.5*(q3-q1),n=v.filter(x=>x<q1-r||x>q3+r).length;if(n)add(`${n} revenue values are statistical outliers.`,'Verify them; they may be bulk orders or entry errors.')}}
+  const miss=view.reduce((a,r)=>a+cols.filter(c=>blank(r[c])).length,0),dup=view.length-new Set(view.map(r=>JSON.stringify(r))).size;
+  add(`Data quality: ${miss} missing values and ${dup} duplicate rows in this view. Missing numbers are left out of totals.`,miss||dup?'Fix these at the source before making major decisions.':'');
+  $('ins').innerHTML=notes.map(n=>`<li>${esc(n)}</li>`).join('');
+}
+function showTable(){
+  const pages=Math.max(1,Math.ceil(view.length/50));page=Math.min(Math.max(page,0),pages-1);
+  $('count').textContent=`${view.length} matching rows. Page ${page+1} of ${pages}.`;
+  $('table').innerHTML=table(view.slice(page*50,page*50+50));tr();
+}
+$('prev').onclick=()=>{page--;showTable()};$('next').onclick=()=>{page++;showTable()};
+
+// Exports use the filtered rows. Text starting like a formula is neutralised.
+function clean(){return view.map(r=>Object.fromEntries(cols.map(c=>{let v=r[c];if(v instanceof Date)v=iso(date(v));else if(types[c]==='num'&&!isNaN(num(v)))v=num(v);else if(/^[=+\-@]/.test(v))v="'"+v;return[c,v]})))}
+function save(type){if(!view.length)return say('No rows to export. Reset the filters.');const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(clean(),{header:cols}),'Data');XLSX.writeFile(wb,'autodash-data.'+type,{bookType:type})}
+$('xlsx').onclick=()=>save('xlsx');$('csv').onclick=()=>save('csv');
+$('pdf').onclick=()=>{
+  try{
+    say('Creating PDF…',true);
+    const d=new jspdf.jsPDF();let y=18;
+    const text=(t,size=10)=>{d.setFontSize(size);d.splitTextToSize(t.replace(/₹/g,'Rs ').replace(/€/g,'EUR '),180).forEach(l=>{if(y>282){d.addPage();y=18}d.text(l,15,y);y+=size*.5})};
+    if(logo)try{const p=d.getImageProperties(logo),k=24/Math.max(p.width,p.height);d.addImage(logo,'PNG',15,8,p.width*k,p.height*k);y=40}catch(e){}
+    text($('company').value||'Your business',20);text('Business intelligence report',14);text('Generated '+new Date().toLocaleDateString('en-IN',{dateStyle:'long'}));
+    const f=Object.entries(filters).filter(x=>x[1]).map(x=>x.join(': '));
+    if($('from')?.value)f.push('From '+$('from').value);if($('to')?.value)f.push('To '+$('to').value);if($('q').value)f.push('Search: '+$('q').value);
+    text('Filters: '+(f.join(', ')||'none'));y+=4;text('KPI summary',14);
+    [...$('kpis').children].forEach(c=>text((c.children[1].firstChild._en||c.children[1].textContent)+': '+c.lastChild.textContent));
+    charts.forEach(({title,chart})=>{if(y>180){d.addPage();y=18}else y+=6;text(title,12);const h=Math.min(90,180*chart.height/chart.width),w=h*chart.width/chart.height;d.addImage(chart.toBase64Image(),'PNG',15,y,w,h);y+=h+4});
+    y+=6;if(y>260){d.addPage();y=18}text('Insights and recommendations',14);notes.forEach(n=>{text('- '+n);y+=2});
+    d.save('autodash-report.pdf');say('PDF downloaded.');
+  }catch(e){say('Could not create the PDF. Try again.')}
+};
+$('sample').onclick=()=>{
+  const p=[['Paneer Wrap','Wraps',180],['Veg Biryani','Meals',220],['Cold Coffee','Beverages',120],['Brownie','Desserts',150]];
+  load(Array.from({length:200},(_,i)=>{const [n,c,pr]=p[(i*7+(i>>3))%4],q=1+i*3%4;return{'Order ID':'O'+i,Date:iso(new Date(2026,0,1+Math.floor(i*1.8))),'Customer ID':'C'+i*13%70,Product:n,Category:c,Region:['North','South','East','West'][i*5%7%4],Revenue:pr*q,Profit:Math.round(pr*q*.22)}}));
+};
+if(!window.Chart||!window.XLSX||!window.Papa)say('Some parts did not load. Check your internet and refresh.',true);
+
+// Weekday totals, only for daily data
+function week(){
+  if(!role.date||!view.some(r=>{const d=date(r[role.date]);return d&&d.getDate()>1}))return [];
+  const g=new Map(group(view,r=>{const d=date(r[role.date]);return d?d.getDay():''}));
+  return ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map((n,i)=>[n,g.get(i)||0]);
+}
+let series=[];
+const val=n=>(role.revenue?money:fmt)(n);
+const change=(a,b)=>a>0?` (${b>=a?'+':''}${fmt((b-a)/a*100)}%)`:'';
+function extras(months){
+  series=months;
+  const rev=role.revenue?sum(view,role.revenue):0,prof=role.profit?sum(view,role.profit):0;
+  const h=[],light=(v,g,a)=>v>=g?'🟢':v>=a?'🟡':'🔴';
+  const last=months.slice(-2);
+  if(last.length>1&&last[0][1]>0){const x=(last[1][1]/last[0][1]-1)*100;h.push([light(x,0,-10),'Latest month change',fmt(x)+'%'])}
+  if(role.profit&&rev>0){const x=prof/rev*100;h.push([light(x,15,5),'Profit margin',fmt(x)+'%'])}
+  if(view.length){const x=100-view.reduce((a,r)=>a+cols.filter(c=>blank(r[c])).length,0)/(view.length*cols.length)*100;h.push([light(x,98,90),'Data completeness',fmt(x)+'%'])}
+  $('health').innerHTML=h.map(([i,l,v])=>`<p>${i} <span>${l}</span>: <b>${v}</b></p>`).join('');
+  const opts=months.map(m=>`<option>${m[0]}</option>`).join('');
+  $('m1').innerHTML=$('m2').innerHTML=opts;
+  if(months.length){$('m1').selectedIndex=Math.max(0,months.length-2);$('m2').selectedIndex=months.length-1}
+  $('answer').textContent='';target();compare();whatif();
+}
+function target(){
+  const t=+$('target').value,m=series.at(-1),p=t>0&&m?m[1]/t*100:0;
+  $('meter').value=Math.min(p,100);
+  $('tout').textContent=t>0&&m?`${m[0]}: ${val(m[1])} / ${val(t)} = ${fmt(p)}%`:'';
+}
+function compare(){
+  const a=series[$('m1').selectedIndex],b=series[$('m2').selectedIndex];
+  $('cmp').textContent=a&&b?`${val(a[1])} → ${val(b[1])}${change(a[1],b[1])}`:'Needs a date column.';
+}
+function whatif(){
+  if(!role.revenue){$('wout').textContent='Needs a revenue column.';return}
+  const p=+$('wp').value,o=+$('wo').value,rev=sum(view,role.revenue),nr=rev*(1+p/100)*(1+o/100);
+  let t=`${p}% / ${o}%: ${money(nr)}${change(rev,nr)}`;
+  if(role.profit)t+=` | 📈 ${money(nr-(rev-sum(view,role.profit))*(1+o/100))}`;
+  $('wout').textContent=t;
+}
+$('target').oninput=target;$('m1').onchange=$('m2').onchange=compare;$('wp').oninput=$('wo').oninput=whatif;
+document.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{
+  const q=b.dataset.q;
+  const g=q==='month'?series:q==='day'?week():role[q]?group(view,r=>r[role[q]]):[];
+  const s=[...g].sort((x,y)=>y[1]-x[1]),x=q==='region'?s.at(-1):s[0];
+  $('answer').textContent=x?`${x[0]}: ${val(x[1])}`:'This column is not in your data.';tr();
+});
+// Presentation mode: one chart at a time
+let slide=0;
+function present(i){
+  const b=[...$('charts').children];b.forEach(x=>x.classList.remove('pres'));
+  document.getElementById('pn')?.remove();
+  if(i<0||!b.length)return;
+  slide=i%b.length;b[slide].classList.add('pres');
+  const n=document.createElement('div');n.id='pn';n.style.cssText='position:fixed;left:10px;bottom:10px;z-index:21';
+  n.innerHTML='<button>Next</button> <button>Exit</button>';document.body.append(n);
+  n.children[0].onclick=()=>present(slide+1);n.children[1].onclick=()=>present(-1);tr();
+}
+$('present').onclick=()=>present(0);
+addEventListener('keydown',e=>{if(e.key==='Escape')present(-1)});
+$('dark').onclick=()=>document.body.classList.toggle('dark');
+// Translations: Malayalam, Hindi, Spanish
+const T={
+'Turn Your Business Data into Intelligent Insights.':['നിങ്ങളുടെ ബിസിനസ് ഡാറ്റയെ ഉൾക്കാഴ്ചകളാക്കൂ.','अपने व्यापार डेटा को उपयोगी जानकारी में बदलें।','Convierta sus datos de negocio en información útil.'],
+'Company name':['കമ്പനിയുടെ പേര്','कंपनी का नाम','Nombre de la empresa'],
+'Industry':['വ്യവസായം','उद्योग','Sector'],
+'Currency':['കറൻസി','मुद्रा','Moneda'],
+'Data file (.csv, .xlsx, .xls)':['ഡാറ്റ ഫയൽ','डेटा फ़ाइल','Archivo de datos'],
+'Try with sample data':['സാമ്പിൾ ഡാറ്റ പരീക്ഷിക്കൂ','नमूना डेटा आज़माएँ','Probar con datos de ejemplo'],
+'Generate Dashboard':['ഡാഷ്‌ബോർഡ് നിർമ്മിക്കുക','डैशबोर्ड बनाएँ','Crear panel'],
+'Overview':['അവലോകനം','सारांश','Resumen'],
+'Charts':['ചാർട്ടുകൾ','चार्ट','Gráficos'],
+'Tools':['ടൂളുകൾ','टूल','Herramientas'],
+'Insights':['ഉൾക്കാഴ്ചകൾ','विश्लेषण','Análisis'],
+'Data':['ഡാറ്റ','डेटा','Datos'],
+'Total revenue':['ആകെ വരുമാനം','कुल आय','Ingresos totales'],
+'Total profit':['ആകെ ലാഭം','कुल लाभ','Beneficio total'],
+'Profit margin':['ലാഭ ശതമാനം','लाभ प्रतिशत','Margen de beneficio'],
+'Total orders':['ആകെ ഓർഡറുകൾ','कुल ऑर्डर','Pedidos totales'],
+'Customers':['ഉപഭോക്താക്കൾ','ग्राहक','Clientes'],
+'Growth':['വളർച്ച','वृद्धि','Crecimiento'],
+'Business health':['ബിസിനസ് ആരോഗ്യം','व्यापार की सेहत','Salud del negocio'],
+'Sales target':['വിൽപ്പന ലക്ഷ്യം','बिक्री लक्ष्य','Meta de ventas'],
+'Ask your data':['ഡാറ്റയോട് ചോദിക്കൂ','अपने डेटा से पूछें','Pregunte a sus datos'],
+'What sold best?':['ഏറ്റവും കൂടുതൽ വിറ്റത്?','सबसे ज़्यादा क्या बिका?','¿Qué se vendió más?'],
+'Which region is weakest?':['പിന്നിലുള്ള പ്രദേശം?','सबसे कमज़ोर क्षेत्र?','¿Región más débil?'],
+'Best month?':['മികച്ച മാസം?','सबसे अच्छा महीना?','¿Mejor mes?'],
+'Best day?':['മികച്ച ദിവസം?','सबसे अच्छा दिन?','¿Mejor día?'],
+'Compare months':['മാസങ്ങൾ താരതമ്യം ചെയ്യുക','महीनों की तुलना','Comparar meses'],
+'What-if calculator':['സാധ്യതാ കാൽക്കുലേറ്റർ','अनुमान कैलकुलेटर','Calculadora de escenarios'],
+'Presentation mode':['അവതരണ മോഡ്','प्रस्तुति मोड','Modo presentación']};
+function tr(){
+  const i=['en','ml','hi','es'].indexOf($('lang').value),w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;
+  while(n=w.nextNode()){
+    if(n.parentElement.closest('script,option,table,#ins,#hero h2,#brand h3'))continue;
+    n._en??=n.nodeValue;
+    const e=n._en.trim(),k=e.startsWith('Growth,')?'Growth':e;
+    n.nodeValue=i&&Object.hasOwn(T,k)?n._en.replace(k,T[k][i-1]):n._en;
+  }
+}
+$('lang').onchange=()=>{document.documentElement.lang=$('lang').value;tr()};
+theme();
+</script>
+</body>
+</html>
