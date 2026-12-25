@@ -2,7 +2,7 @@
 
 Upload an Excel or CSV file and get an interactive business dashboard in your browser. No login, no server.
 
-**Live demo:** [add your Netlify link here]
+**Live demo:** https://autodash0441.netlify.app
 
 ## Features
 - CSV, XLSX and XLS upload with worksheet selection and data preview
